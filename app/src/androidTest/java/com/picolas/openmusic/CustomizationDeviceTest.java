@@ -47,4 +47,50 @@ public class CustomizationDeviceTest {
         try{inst.runOnMainSync(updates::resume);assertNotNull(server.takeRequest(10,java.util.concurrent.TimeUnit.SECONDS));long end=System.currentTimeMillis()+15000;java.util.concurrent.atomic.AtomicReference<AlertDialog> dialog=new java.util.concurrent.atomic.AtomicReference<>();while(dialog.get()==null&&System.currentTimeMillis()<end){inst.runOnMainSync(()->{try{dialog.set((AlertDialog)field(updates,"prompt"));}catch(Exception e){throw new RuntimeException(e);}});if(dialog.get()==null)Thread.sleep(50);}assertNotNull("A newer stable release must prompt automatically",dialog.get());inst.runOnMainSync(()->dialog.get().getButton(AlertDialog.BUTTON_NEGATIVE).performClick());inst.waitForIdleSync();assertEquals("9.1.0",context().getSharedPreferences("app_updates",0).getString("snoozed",""));inst.runOnMainSync(()->{updates.pause();updates.resume();});assertEquals(1,server.getRequestCount());
         }finally{inst.runOnMainSync(()->{updates.close();a.finish();});server.shutdown();}
     }
+    private RadioButton appearanceChoice(View v,String name){
+        if(v instanceof RadioButton&&name.contentEquals(((RadioButton)v).getText()))return (RadioButton)v;
+        if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++){RadioButton found=appearanceChoice(g.getChildAt(i),name);if(found!=null)return found;}}
+        return null;
+    }
+    private void settingsPage(MainActivity a)throws Exception{
+        Method m=MainActivity.class.getDeclaredMethod("navigate",String.class);m.setAccessible(true);
+        inst.runOnMainSync(()->{try{m.invoke(a,"settings");}catch(Exception e){throw new RuntimeException(e);}});inst.waitForIdleSync();
+    }
+    @Test public void appearanceSwitchesAndSurvivesRelaunch()throws Exception{
+        SharedPreferences prefs=context().getSharedPreferences("settings",0);
+        String previous=prefs.getString("appearance",null);prefs.edit().remove("appearance").commit();
+        MainActivity a=launch();
+        try{
+            settingsPage(a);
+            Object controller=field(a,"controllerFuture");
+            inst.runOnMainSync(()->{
+                View root=a.findViewById(android.R.id.content);
+                assertTrue(appearanceChoice(root,"Clásico").isChecked());
+                assertEquals(0xffff6363,Ui.CORAL);appearanceChoice(root,"Nuevo").performClick();
+                assertTrue(appearanceChoice(a.findViewById(android.R.id.content),"Nuevo").isChecked());
+                assertEquals(0xffa8ecd4,Ui.CORAL);
+            });
+            assertSame(controller,field(a,"controllerFuture"));
+            assertEquals("modern",prefs.getString("appearance",""));
+            capture(a,"appearance-modern.png");
+        }finally{inst.runOnMainSync(a::finish);}
+        MainActivity b=launch();
+        try{
+            settingsPage(b);
+            inst.runOnMainSync(()->{
+                View root=b.findViewById(android.R.id.content);
+                assertTrue(appearanceChoice(root,"Nuevo").isChecked());
+                assertEquals(0xff0c1013,Ui.BG);
+                appearanceChoice(root,"Clásico").performClick();
+                assertTrue(appearanceChoice(b.findViewById(android.R.id.content),"Clásico").isChecked());
+                assertEquals(0xff040506,Ui.BG);
+            });
+            assertEquals("classic",prefs.getString("appearance",""));
+            capture(b,"appearance-classic.png");
+        }finally{
+            inst.runOnMainSync(b::finish);
+            if(previous==null)prefs.edit().remove("appearance").commit();else prefs.edit().putString("appearance",previous).commit();
+        }
+    }
 }
+
