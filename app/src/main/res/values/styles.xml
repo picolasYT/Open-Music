@@ -5,6 +5,17 @@
         <item name="android:navigationBarColor">#040506</item><item name="android:windowBackground">#040506</item>
         <item name="android:colorAccent">#ff6363</item><item name="android:windowActionModeOverlay">true</item>
     </style>
+    <style name="ModernAppTheme" parent="AppTheme">
+        <item name="android:statusBarColor">#0C1013</item>
+        <item name="android:navigationBarColor">#0C1013</item>
+        <item name="android:windowBackground">#0C1013</item>
+        <item name="android:colorAccent">#A8ECD4</item>
+        <item name="android:alertDialogTheme">@style/ModernDialog</item>
+    </style>
+    <style name="ModernDialog" parent="RoundedDialog">
+        <item name="android:colorAccent">#A8ECD4</item>
+        <item name="android:windowBackground">@drawable/dialog_modern</item>
+    </style>
     <style name="RoundedDialog" parent="android:style/Theme.Material.Dialog.Alert">
         <item name="android:windowBackground">@drawable/dialog_surface</item>
         <item name="android:colorAccent">#FF9D9D</item>
@@ -19,3 +30,4 @@
         <item name="android:minWidth">64dp</item>
     </style>
 </resources>
+
